@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="file:///android_asset/app.js"></script>
+    <title>Buddy Chat - XRYSTALMELON</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:'Segoe UI',Arial;overflow:hidden;background:#070707;color:#fff}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.45;background-image:radial-gradient(circle at 1px 1px,rgba(34,197,94,.35) 1.2px,transparent 0),radial-gradient(circle at 1px 1px,rgba(236,72,153,.28) 1.2px,transparent 0),radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0);background-size:32px 32px;background-position:0 0,16px 16px,8px 24px}
+button,input{font:inherit}
+button{cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;position:relative;z-index:1}
+#header{display:flex;align-items:center;justify-content:space-between;background:rgba(10,10,10,.94);backdrop-filter:blur(12px);padding:8px 10px;border-bottom:1px solid rgba(34,197,94,.25);position:relative;z-index:100;gap:8px}
+#logo{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:900;color:#fff;letter-spacing:.8px;white-space:nowrap}
+#logoIcon{width:26px;height:26px;background:linear-gradient(135deg,#22c55e,#fff 45%,#ec4899);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:900}
+#status{flex:1;text-align:center;font-size:10px;color:#a3a3a3;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#infoBtn{width:26px;height:26px;flex:none;border-radius:50%;background:#111;border:1px solid #22c55e;color:#fff}
+#infoPopup{display:none;position:fixed;top:42px;right:8px;width:min(285px,90vw);background:#0e0e0e;border:1px solid rgba(34,197,94,.4);border-left:3px solid #ec4899;border-radius:16px;padding:16px;box-shadow:0 12px 40px #000c;z-index:9999;color:#f5f5f5;font-size:13px;line-height:1.6}
+#infoPopup.show{display:block}#infoPopup b{color:#22c55e}
+#topBar{display:flex;gap:6px;padding:8px;background:rgba(18,18,18,.9);border-bottom:1px solid rgba(236,72,153,.18);overflow-x:auto}
+#topBar button,.actionBtn{flex:1;min-width:max-content;background:#1a1a1a;color:#fff;border:1px solid rgba(34,197,94,.3);padding:9px 11px;border-radius:10px;font-size:12px;font-weight:650}
+#topBar button:active,.actionBtn:active{background:#22c55e;color:#000}
+#subBar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:#101010;border-bottom:1px solid #222;font-size:12px}
+#roomSelect{max-width:58%;background:#050505;color:#fff;border:1px solid #22c55e;border-radius:9px;padding:7px}
+#onlineCount{margin-left:auto;color:#22c55e;white-space:nowrap}
+#chatBox{flex:1;min-height:0;overflow-y:auto;padding:15px 13px 125px;display:flex;flex-direction:column;gap:12px;background:transparent}
+.msg{max-width:86%;padding:11px 14px;border-radius:18px;line-height:1.45;font-size:14px;box-shadow:0 4px 18px #0008;overflow-wrap:anywhere;white-space:pre-wrap}
+.user{background:linear-gradient(135deg,#22c55e,#16a34a);color:#000;align-self:flex-end;border-bottom-right-radius:5px}
+.buddy{background:#fff;color:#111;align-self:flex-start;border-bottom-left-radius:5px;border-left:3px solid #ec4899}
+.meta{font-size:10px;margin-bottom:5px;display:flex;gap:6px;flex-wrap:wrap;opacity:.75}
+.buddy .meta{color:#d62978;opacity:1;font-weight:700}.user .meta{color:#000}
+.msgText{display:block}
+.msgTools{display:flex;justify-content:flex-end;margin-top:5px}
+.deleteBtn{border:0;background:transparent;color:inherit;font-size:10px;text-decoration:underline;padding:2px 0;opacity:.7}
+#inputArea{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:95%;max-width:700px;display:flex;padding:9px;background:rgba(15,15,15,.97);backdrop-filter:blur(14px);gap:8px;border-radius:26px;box-shadow:0 8px 30px #000b;border:1px solid rgba(34,197,94,.35);z-index:999;transition:transform .35s ease}
+#inputArea.active{transform:translate(-50%,-40vh)}
+.panelCard{ ...; transition:transform .35s ease }
+.panelCard.lift{ transform:translateY(-40vh) }
+#buddyInput{flex:1;min-width:0;padding:13px 15px;border-radius:20px;border:1px solid rgba(236,72,153,.25);outline:none;background:#000;color:#fff;font-size:16px}
+#buddyInput::placeholder{color:#777}
+#sendBtn{padding:12px 18px;border-radius:18px;border:0;background:linear-gradient(135deg,#22c55e,#fff);color:#000;font-weight:900}
+.panel{display:none;position:fixed;inset:0;background:#000b;z-index:2000;align-items:flex-end;justify-content:center;padding:12px}
+.panel.show{display:flex}
+.panelCard{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#101010;border:1px solid rgba(34,197,94,.45);border-top:3px solid #ec4899;border-radius:18px;padding:16px;box-shadow:0 15px 45px #000}
+.panelHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:800}
+.closeBtn{background:#222;color:#fff;border:1px solid #444;border-radius:9px;padding:6px 10px}
+.field{width:100%;background:#050505;color:#fff;border:1px solid #444;border-radius:10px;padding:12px;margin:5px 0 10px;outline:none}
+.field:focus{border-color:#22c55e}
+.panelAction{width:100%;background:linear-gradient(100deg,#22c55e,#fff);border:0;border-radius:10px;padding:12px;color:#000;font-weight:850;margin:5px 0 12px}
+.listItem{padding:10px;border-bottom:1px solid #292929;font-size:13px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.muted{color:#999;font-size:11px}.onlineDot{color:#22c55e}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#171717;border:1px solid #22c55e;color:#fff;padding:9px 14px;border-radius:20px;font-size:12px;z-index:3000;display:none;max-width:90%;text-align:center}
+@media(min-width:700px){#chatBox{padding-left:max(20px,calc((100% - 760px)/2));padding-right:max(20px,calc((100% - 760px)/2))}.msg{max-width:70%}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div id="logo"><div id="logoIcon">X</div> XRYSTALMELON</div>
+    <div id="status">Connecting to linked sheet...</div>
+    <button id="infoBtn" onclick="toggleInfo()">i</button>
+    <div id="infoPopup">
+      <div style="font-weight:800;margin-bottom:6px">About this App</div>
+     This app was made by <b>Johnson Emmanuel Oluwole</b>, musician stage names: Joe Novi, Joe Novidawn, Newdawn Johnson, Lumos Max. Owner of <b>Privydot</b> — for custom private applications and mobile games. This app urgently needs a management team, so reach out to the maker at Privydot, joenovidope or novijones. Privydot is hiring, with a few positions available. Tutorials for tech starters are also going on at Privydot. Make sure to follow all the social media handles that will be posted soon. Phone call is allowed on 07073245721 or 08142341698.<br><br>      <div style="font-size:11px;opacity:.6">© 2026 XRYSTALMELON • Privydot</div>
+    </div>
+  </div>
+
+  <div id="topBar">
+    <button onclick="openPanel('roomsPanel')">🏠 Rooms</button>
+    <button onclick="openPanel('peoplePanel');refreshPeople()">👥 Members</button>
+    <button onclick="openPanel('privatePanel')">✉ Private chat</button>
+    <button onclick="loadBuddyChat(true)">↻ Reload</button>
+    <button onclick="logoutApp()">Log out</button>
+  </div>
+
+  <div id="subBar">
+    <span>Room</span>
+    <select id="roomSelect" onchange="changeRoom(this.value)"><option value="1">General</option></select>
+    <span id="onlineCount">● 0 online</span>
+  </div>
+
+  <div id="chatBox"><div class="muted" style="text-align:center;margin-top:40px">Connecting to XRYSTALMELON...</div></div>
+
+  <div id="inputArea">
+    <input type="text" id="buddyInput" placeholder="Message the room..." maxlength="5000" autocomplete="off">
+    <button id="sendBtn" onclick="sendBuddy()">Send</button>
+  </div>
+</div>
+
+<div class="panel" id="roomsPanel" onclick="panelBackdrop(event,'roomsPanel')">
+  <div class="panelCard">
+    <div class="panelHead">Community rooms <button class="closeBtn" onclick="closePanel('roomsPanel')">Close</button></div>
+    <div id="roomsList" class="muted">Loading rooms...</div>
+    <div style="border-top:1px solid #333;margin-top:12px;padding-top:12px">
+      <label class="muted">Create a room</label>
+      <input class="field" id="newRoomName" placeholder="e.g. Music Lounge" maxlength="50">
+      <button class="panelAction" onclick="createRoom()">Create room</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="peoplePanel" onclick="panelBackdrop(event,'peoplePanel')">
+  <div class="panelCard">
+    <div class="panelHead">Member directory <button class="closeBtn" onclick="closePanel('peoplePanel')">Close</button></div>
+    <div class="muted" style="margin-bottom:10px">Everyone who has registered appears here, whether online or offline.</div>
+    <input class="field" id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()">
+    <div id="peopleList">Loading registered members...</div>
+  </div>
+</div>
+
+<div class="panel" id="privatePanel" onclick="panelBackdrop(event,'privatePanel')">
+  <div class="panelCard">
+    <div class="panelHead">Private conversation <button class="closeBtn" onclick="closePanel('privatePanel')">Close</button></div>
+    <div id="privateRecipientName" class="muted" style="margin-bottom:10px">Choose a member from the directory to start a private conversation.</div>
+    <input type="hidden" id="recipientId">
+    <div id="privateConversation" class="muted">Your conversation will appear here.</div>
+    <div id="privateComposer" style="display:none">
+      <input class="field" id="privateText" placeholder="Write a private message..." maxlength="5000">
+      <button class="panelAction" onclick="sendPrivate()">Send private message</button>
+    </div>
+  </div>
+</div>
+
+<div id="authPanel" style="display:none;position:fixed;inset:0;z-index:5000;background:#050505;align-items:center;justify-content:center;padding:18px">
+  <div class="panelCard" style="max-width:420px;width:100%">
+    <div class="panelHead">XRYSTALMELON sign in</div>
+    <div class="muted" style="margin-bottom:12px">Sign in with your name and password. The first time, choose a password of at least 8 characters. Existing members should do this on the device where they were previously signed in.</div>
+    <label class="muted" for="authName">Display name</label>
+    <input class="field" id="authName" autocomplete="username" placeholder="Your display name" maxlength="60">
+    <label class="muted" for="authPassword">Password</label>
+    <input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8">
+    <button class="panelAction" id="authContinue" onclick="continueLogin()">Continue</button>
+    <div class="muted" id="authMessage">Your sign-in stays active on this device for up to 30 days after your last activity.</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+/* Replace this URL with the URL of the newly deployed XRYSTALMELON Apps Script. */
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyyy54si7AqshJS0TiSm8i26yYk6AM_hGSFAZ7XGoP3a9vfu0_GvoIM65IlecS2R0uiZQ/exec";
+const sheet = WEB_APP_URL;
+
+let currentProfileId = localStorage.getItem("privy_profile_id");
+let currentProfileName = localStorage.getItem("privy_profile_name");
+let sessionToken = localStorage.getItem("privy_session_token");
+let postId = localStorage.getItem("current_post_id") || "1";
+let lastMessageHash = "";
+let privateRecipient = "";
+let privateRecipientName = "";
+let allMembers = [];
+let privateTimer = null;
+let pollTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function toast(message){
+  const el = $("toast"); el.textContent = message; el.style.display = "block";
+  clearTimeout(toast.timer); toast.timer = setTimeout(()=>el.style.display="none",2600);
+}
+function api(action, params={}){
+  const payload = {action, ...params};
+  if(sessionToken && action !== "authLogin") payload.token = sessionToken;
+
+  return fetch(sheet, {
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(payload),
+    cache:"no-store"
+  }).then(r=>r.text()).then(t=>{
+    if(t.trim().startsWith("<")) throw new Error("Apps Script returned a webpage. Check deployment access and URL.");
+    return JSON.parse(t);
+  });
+}
+function toggleInfo(){ $("infoPopup").classList.toggle("show"); }
+function openPanel(id){ $(id).classList.add("show"); }
+function closePanel(id){ $(id).classList.remove("show"); }
+function panelBackdrop(event,id){ if(event.target.id===id) closePanel(id); }
+function setStatus(text){ $("status").textContent=text; }
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+function formatTime(value){
+  if(!value) return "";
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString();
+}
+
+async function startLogin(){
+  // Resume a valid server-side session without asking for credentials.
+  if(sessionToken){
+    try{
+      const res = await api("session");
+      if(res.success){
+        currentProfileId = res.profile_id;
+        currentProfileName = res.display_name;
+        localStorage.setItem("privy_profile_id",currentProfileId);
+        localStorage.setItem("privy_profile_name",currentProfileName);
+        await initializeApp();
+        return;
+      }
+    }catch(e){}
+    sessionToken = "";
+    localStorage.removeItem("privy_session_token");
+  }
+
+  $("authName").value = currentProfileName || "";
+  $("authPanel").style.display = "flex";
+  setStatus("Sign in required");
+  $("authPassword").focus();
+}
+
+async function continueLogin(){
+  const name = $("authName").value.trim();
+  const password = $("authPassword").value;
+  if(!name) return toast("Enter your display name.");
+  if(password.length < 8) return toast("Password must be at least 8 characters.");
+
+  const button = $("authContinue");
+  button.disabled = true;
+  button.textContent = "Signing in...";
+  $("authMessage").textContent = "Checking your account...";
+
+  try{
+    const res = await api("authLogin",{
+      name,
+      password,
+      // Used only once to secure an existing legacy account on its old device.
+      profile_id: currentProfileId || ""
+    });
+    if(!res.success) throw new Error(res.message || "Sign in failed.");
+
+    currentProfileId = res.profile_id;
+    currentProfileName = res.display_name;
+    sessionToken = res.session_token;
+
+    localStorage.setItem("privy_profile_id",currentProfileId);
+    localStorage.setItem("privy_profile_name",currentProfileName);
+    localStorage.setItem("privy_session_token",sessionToken);
+
+    $("authPassword").value = "";
+    $("authPanel").style.display = "none";
+    await initializeApp();
+  }catch(e){
+    $("authMessage").textContent = e.message;
+    toast(e.message);
+  }finally{
+    button.disabled = false;
+    button.textContent = "Continue";
+  }
+}
+
+async function logoutApp(){
+  if(!confirm("Sign out of XRYSTALMELON on this device?")) return;
+  try{ await api("logout"); }catch(e){}
+  sessionToken = "";
+  currentProfileId = "";
+  currentProfileName = "";
+  localStorage.removeItem("privy_session_token");
+  localStorage.removeItem("privy_profile_id");
+  localStorage.removeItem("privy_profile_name");
+  if(pollTimer) clearInterval(pollTimer);
+  if(privateTimer) clearInterval(privateTimer);
+  $("chatBox").innerHTML = "";
+  $("authName").value = "";
+  $("authPassword").value = "";
+  $("authPanel").style.display = "flex";
+  setStatus("Signed out");
+}
+
+async function initializeApp(){
+  try{
+    const connection = await api("connect");
+    if(connection.success === false) throw new Error(connection.message || "Sheet connection failed");
+    setStatus("Connected • "+(connection.spreadsheet || "Google Sheet"));
+    await loadRooms();
+    await loadBuddyChat(true);
+    await refreshPeople();
+    await heartbeat();
+    if(pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async()=>{
+      await heartbeat();
+      if(!privateRecipient) loadBuddyChat(false);
+      refreshPeople();
+      if(privateRecipient) loadPrivateMessages();
+    },8000);
+  }catch(e){ setStatus("Connection error • "+e.message); toast(e.message); }
+}
+
+async function heartbeat(){
+  if(!currentProfileId) return;
+  try{ await api("heartbeat",{profile_id:currentProfileId}); }catch(e){}
+}
+
+async function loadRooms(){
+  try{
+    const rooms = await api("getRooms");
+    if(!Array.isArray(rooms)) throw new Error("Could not load rooms");
+    const select = $("roomSelect"), list = $("roomsList");
+    select.innerHTML = "";
+    list.innerHTML = "";
+    rooms.forEach(room=>{
+      const option = document.createElement("option");
+      option.value = room.room_id;
+      option.textContent = room.room_name;
+      select.appendChild(option);
+      const item = document.createElement("div");
+      item.className = "listItem";
+      item.innerHTML = `<span><b>${escapeHTML(room.room_name)}</b><br><span class="muted">ID: ${escapeHTML(room.room_id)}</span></span>`;
+      const button = document.createElement("button");
+      button.className = "actionBtn"; button.textContent = "Join";
+      button.onclick = ()=>{ changeRoom(room.room_id); closePanel("roomsPanel"); };
+      item.appendChild(button); list.appendChild(item);
+    });
+    if(!rooms.some(r=>String(r.room_id)===String(postId))) postId = rooms[0]?.room_id || "1";
+    select.value = postId;
+  }catch(e){ $("roomsList").textContent = e.message; }
+}
+
+async function createRoom(){
+  const name = $("newRoomName").value.trim();
+  if(!name) return toast("Enter a room name.");
+  try{
+    const res = await api("createRoom",{profile_id:currentProfileId,room_name:name});
+    if(!res.success) throw new Error(res.message || "Could not create room");
+    $("newRoomName").value = "";
+    await loadRooms();
+    changeRoom(res.room_id);
+    toast("Room created.");
+  }catch(e){ toast(e.message); }
+}
+
+function changeRoom(id){
+  postId = String(id);
+  localStorage.setItem("current_post_id",postId);
+  $("roomSelect").value = postId;
+  privateRecipient = "";
+  $("inputArea").style.display = "flex";
+  $("buddyInput").placeholder = "Message the room...";
+  $("subBar").style.display = "flex";
+  $("topBar").style.display = "flex";
+  lastMessageHash = "";
+  loadBuddyChat(true);
+}
+
+async function loadBuddyChat(force){
+  if(!currentProfileId || privateRecipient) return;
+  setStatus("Loading room "+postId+"...");
+  try{
+    const messages = await api("getComments",{post_id:postId});
+    if(!Array.isArray(messages)) throw new Error(messages.message || "Message retrieval failed");
+    const hash = messages.length+"|"+(messages[messages.length-1]?.message_id || "");
+    if(force || hash!==lastMessageHash){ lastMessageHash=hash; renderMessages(messages); }
+    setStatus("Room "+postId+" • "+messages.length+" messages • "+currentProfileName);
+  }catch(e){ setStatus("Chat unavailable • "+e.message); }
+}
+
+function renderMessages(messages){
+  const box = $("chatBox");
+  const atBottom = box.scrollHeight-box.scrollTop-box.clientHeight < 90;
+  box.innerHTML = "";
+  if(!messages.length){
+    box.innerHTML = `<div class="muted" style="text-align:center;margin-top:35px">No messages in this room yet. Start the conversation!</div>`;
+    return;
+  }
+  messages.forEach(m=>{
+    const mine = String(m.profile_id)===String(currentProfileId);
+    const div = document.createElement("div");
+    div.className = "msg "+(mine?"user":"buddy");
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `${m.profile_name || "Member"} • ${formatTime(m.timestamp)}`;
+    const body = document.createElement("span");
+    body.className = "msgText";
+    body.textContent = m.comment_text || "";
+    div.append(meta,body);
+    if(mine && m.message_id){
+      const tools = document.createElement("div");
+      tools.className = "msgTools";
+      const del = document.createElement("button");
+      del.className = "deleteBtn"; del.textContent = "Delete message";
+      del.onclick = ()=>deleteMessage(m.message_id);
+      tools.appendChild(del); div.appendChild(tools);
+    }
+    box.appendChild(div);
+  });
+  if(atBottom) box.scrollTop=box.scrollHeight;
+}
+
+async function sendBuddy(){
+  const input = $("buddyInput"), text = input.value.trim();
+  if(!text) return;
+  input.disabled=true;
+  try{
+    const res = await api("addComment",{post_id:postId,profile_id:currentProfileId,text});
+    if(!res.success) throw new Error(res.message || "Message was not sent");
+    input.value="";
+    lastMessageHash="";
+    await loadBuddyChat(true);
+  }catch(e){ toast(e.message); }
+  finally{ input.disabled=false; input.focus(); }
+}
+
+async function refreshPeople(){
+  try{
+    const users = await api("getUsers");
+    if(!Array.isArray(users)) throw new Error(users.message || "Could not load registered members");
+    allMembers = users.filter(person=>String(person.profile_id)!==String(currentProfileId));
+    const online = users.filter(person=>person.online===true || String(person.online)==="true").length;
+    $("onlineCount").textContent = "● "+online+" online";
+    filterMembers();
+  }catch(e){
+    $("onlineCount").textContent="● unavailable";
+    $("peopleList").textContent=e.message;
+  }
+}
+
+function filterMembers(){
+  const list=$("peopleList");
+  if(!list) return;
+  const term=($("memberSearch")?.value || "").trim().toLowerCase();
+  const members=allMembers.filter(person=>
+    String(person.display_name || "").toLowerCase().includes(term)
+  ).sort((a,b)=>{
+    const ao=a.online===true || String(a.online)==="true";
+    const bo=b.online===true || String(b.online)==="true";
+    return Number(bo)-Number(ao) || String(a.display_name||"").localeCompare(String(b.display_name||""));
+  });
+  list.innerHTML="";
+  if(!members.length){
+    list.textContent=term ? "No members match that search." : "No other registered members yet.";
+    return;
+  }
+  members.forEach(person=>{
+    const isOnline=person.online===true || String(person.online)==="true";
+    const item=document.createElement("div"); item.className="listItem";
+    const info=document.createElement("span");
+    const dot=document.createElement("span");
+    dot.className=isOnline?"onlineDot":"muted";
+    dot.textContent=isOnline?"● ":"○ ";
+    const name=document.createElement("b");
+    name.textContent=person.display_name || "Member";
+    const status=document.createElement("span");
+    status.className="muted";
+    status.textContent=isOnline?"Online":"Offline";
+    info.append(dot,name,document.createElement("br"),status);
+    const button=document.createElement("button");
+    button.className="actionBtn"; button.textContent="Message";
+    button.onclick=()=>startPrivateWith(person.profile_id,person.display_name || "Member");
+    item.append(info,button); list.appendChild(item);
+  });
+}
+
+function startPrivateWith(profileId,displayName){
+  if(!profileId) return toast("This member has no valid profile ID.");
+  privateRecipient=String(profileId);
+  privateRecipientName=String(displayName || "Member");
+  $("recipientId").value=privateRecipient;
+  $("privateRecipientName").textContent="Conversation with "+privateRecipientName;
+  closePanel("peoplePanel");
+  openPanel("privatePanel");
+  openPrivateChat();
+}
+
+async function openPrivateChat(){
+  const id=privateRecipient || $("recipientId").value.trim();
+  if(!id) return toast("Choose a member from the Members directory first.");
+  if(id===currentProfileId) return toast("You cannot start a private chat with yourself.");
+  privateRecipient=id;
+  $("privateRecipientName").textContent="Conversation with "+(privateRecipientName || "Member");
+  $("privateComposer").style.display="block";
+  $("privateConversation").textContent="Loading conversation...";
+  await loadPrivateMessages();
+  if(privateTimer) clearInterval(privateTimer);
+  privateTimer=setInterval(loadPrivateMessages,6000);
+}
+
+async function loadPrivateMessages(){
+  if(!privateRecipient) return;
+  try{
+    const messages=await api("getPrivateMessages",{profile_id:currentProfileId,other_id:privateRecipient});
+    const area=$("privateConversation"); area.innerHTML="";
+    if(!messages.length){ area.textContent="No private messages yet. Say hello."; return; }
+    messages.forEach(m=>{
+      const item=document.createElement("div");
+      item.className="listItem";
+      const mine=String(m.profile_id)===String(currentProfileId);
+      const content=document.createElement("div");
+      content.style.whiteSpace="pre-wrap";
+      const title=document.createElement("b"); title.textContent=(mine?"You":m.profile_name)+" • "+formatTime(m.timestamp);
+      const body=document.createElement("div"); body.textContent=m.comment_text;
+      content.append(title,body); item.appendChild(content); area.appendChild(item);
+    });
+  }catch(e){ $("privateConversation").textContent=e.message; }
+}
+
+async function sendPrivate(){
+  const input=$("privateText"), text=input.value.trim();
+  if(!text || !privateRecipient) return;
+  try{
+    const res=await api("sendPrivateMessage",{profile_id:currentProfileId,recipient_id:privateRecipient,text});
+    if(!res.success) throw new Error(res.message || "Private message failed");
+    input.value=""; await loadPrivateMessages(); toast("Private message sent.");
+  }catch(e){ toast(e.message); }
+}
+
+async function deleteMessage(id){
+  if(!confirm("Delete this message?")) return;
+  try{
+    const res=await api("deleteMessage",{profile_id:currentProfileId,message_id:id});
+    if(!res.success) throw new Error(res.message || "Delete failed");
+    lastMessageHash=""; await loadBuddyChat(true); toast("Message deleted.");
+  }catch(e){ toast(e.message); }
+}
+
+$("buddyInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){ e.preventDefault(); sendBuddy(); }
+});
+$("buddyInput").addEventListener("focus",function(){
+  $("inputArea").classList.add("active");
+});
+$("buddyInput").addEventListener("blur",function(){
+  setTimeout(function(){
+    if(document.activeElement !== $("buddyInput")) $("inputArea").classList.remove("active");
+  },200);
+});
+
+function liftPanel(input){
+  var card = input;
+  while(card && !card.classList.contains("panelCard")) card = card.parentNode;
+  if(card) card.classList.add("lift");
+}
+function dropPanel(input){
+  setTimeout(function(){
+    if(document.activeElement === input) return;
+    var card = input;
+    while(card && !card.classList.contains("panelCard")) card = card.parentNode;
+    if(card) card.classList.remove("lift");
+  },200);
+}
+
+["privateText","memberSearch","newRoomName"].forEach(function(id){
+  var el = $(id);
+  if(!el) return;
+  el.addEventListener("focus", function(){ liftPanel(el); });
+  el.addEventListener("blur", function(){ dropPanel(el); });
+});
+
+$("authPassword").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){ e.preventDefault(); continueLogin(); }
+});
+window.addEventListener("load",startLogin);
+</script>
+</body>
+</html>
